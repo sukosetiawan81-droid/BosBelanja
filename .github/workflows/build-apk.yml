@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o BosBelanjaAndroid.zip
-      - name: Fix settings
+      - name: Fix gradle files
         run: |
           cat > BosBelanjaAndroid/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
@@ -14,6 +14,33 @@ jobs:
           rootProject.name='BosBelanja'
           include ':app'
           EOF
+          cat > BosBelanjaAndroid/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          PKG=$(grep -rh '^package ' BosBelanjaAndroid/app/src/main/java | head -1 | sed 's/package //;s/;//')
+          echo "Package: $PKG"
+          cat > BosBelanjaAndroid/app/build.gradle <<EOF
+          plugins { id 'com.android.application' }
+          android {
+              namespace '$PKG'
+              compileSdk 34
+              defaultConfig {
+                  applicationId '$PKG'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+              buildTypes {
+                  release { minifyEnabled false }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+          cat BosBelanjaAndroid/app/build.gradle
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
